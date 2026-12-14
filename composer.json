@@ -1,0 +1,20 @@
+{
+    "name": "wirepen/wirepen",
+    "type": "library",
+    "description": "WirePen, a rich text editor for Laravel Livewire with RTL, HTML editing, code blocks and signed image uploads",
+    "license": "GPL-2.0-or-later",
+    "keywords": ["laravel", "livewire", "rich-text-editor", "tinymce", "wysiwyg", "rtl"],
+    "require": {
+        "php": "^8.2",
+        "ext-fileinfo": "*",
+        "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+        "illuminate/view": "^11.0 || ^12.0 || ^13.0",
+        "livewire/livewire": "^3.5 || ^4.0"
+    },
+    "autoload": {
+        "psr-4": {"WirePen\\": "src/"}
+    },
+    "extra": {
+        "laravel": {"providers": ["WirePen\\WirePenServiceProvider"]}
+    }
+}

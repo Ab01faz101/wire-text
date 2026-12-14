@@ -1,0 +1,6 @@
+/app/
+/public/
+/storage/
+/bootstrap/
+/vendor/
+/composer.lock
