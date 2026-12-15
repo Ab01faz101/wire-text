@@ -53,7 +53,7 @@ public function edit(\App\Models\Post $post): void
 ## Editing
 
 - Select H2–H6, bold, italic, underline, strikethrough, alignment, colors, direction, block quotes, ordered and unordered lists with nesting, or editable tables.
-- Set link targets to `_self` or `_blank`. Use Image for URLs, upload, alt text and dimensions. Media accepts a video URL or compatible embed. It does not upload video files.
+- Set link targets to `_self` or `_blank`. Use Image for URLs, upload, alt text and dimensions. Media accepts a video URL or compatible embed. The toolbar also has direct upload buttons for photos (آپلود عکس) and videos (آپلود ویدئو). Edit an inserted photo with Image for dimensions and alt text.
 - Select text and use the code block action in the selection toolbar. Choose PHP, JS or another language. The output is escaped text inside `<pre dir="ltr"><code class="language-js">...</code></pre>`. Reopen the action inside a block to edit it.
 - Select an element or its parent in **ID / Class**. Multiple classes are space-separated.
 - **HTML** opens the live source panel. The canonical HTML is normalized by TinyMCE. Incomplete tags stay editable until blur. Unsupported markup can be removed. Use Ctrl+Z for undo and the toolbar for redo, search, preview and fullscreen.
@@ -62,7 +62,7 @@ public function edit(\App\Models\Post $post): void
 
 Authorize your save action, validate the property and **sanitize HTML on the server** before rendering it. Do not trust client-side filtering. Use a server-side allowlist appropriate to your content, including safe link protocols and trusted video origins. Store the sanitized output in your own model, typically in a longText column. WirePen creates no tables.
 
-The authenticated POST route `/wirepen/images` requires web session, CSRF and a temporary signature tied to the user, disk and folder. Only supply trusted disk and folder props. Use a disk that generates browser-accessible URLs. Guests can insert images by URL. To restrict uploads further add a gate middleware to `upload.middleware` in the published config. Default limits are 5 MiB, 8192 pixels on either axis, JPEG, PNG, GIF or WebP, 30 requests per minute and four-hour signed links. Keep a draft before refreshing an expired session. Uploads are immediate. Removing a reference from HTML does not delete the file.
+The POST routes `/wirepen/images` and `/wirepen/videos` require web session, CSRF and a temporary signature tied to the user, disk and folder. Only supply trusted disk and folder props. Use a disk that generates browser-accessible URLs. Guests can insert media by URL. Setting upload.allow_guests to true permits session-bound uploads by unauthenticated visitors. Consider disk quotas. MP4 and WebM files go into the videos subfolder with a default 50 MiB limit (upload.video_max_kb). PHP and web server request limits also apply. When upgrading, run composer dump-autoload and php artisan optimize:clear before republishing assets. To restrict uploads further add a gate middleware to `upload.middleware` in the published config. Default limits are 5 MiB, 8192 pixels on either axis, JPEG, PNG, GIF or WebP, 30 requests per minute and four-hour signed links. Keep a draft before refreshing an expired session. Uploads are immediate. Removing a reference from HTML does not delete the file.
 
 ## Development
 

@@ -24,8 +24,9 @@ final class EditorOptions
             throw new InvalidArgumentException('WirePen direction must be rtl or ltr.');
         }
 
-        $upload = null;
-        if (auth()->check() && config('wirepen.upload.enabled', true)) {
+        $upload = $video = null;
+        $identity = UploadMedia::identity(request());
+        if ($identity !== null && config('wirepen.upload.enabled', true)) {
             $folder = trim($path ?? config('wirepen.path', 'wirepen/images'), '/');
             $storage = $disk ?? config('wirepen.disk', 'public');
             if (!array_key_exists($storage, config('filesystems.disks', []))) {
@@ -35,10 +36,12 @@ final class EditorOptions
                 throw new InvalidArgumentException('WirePen expects a relative folder, for example posts/2026.');
             }
 
-            $upload = URL::temporarySignedRoute('wirepen.images.store',
+            $sign = fn (string $route) => URL::temporarySignedRoute($route,
                 now()->addMinutes((int) config('wirepen.upload.expires_in_minutes', 240)),
-                ['user' => auth()->id(), 'disk' => $storage, 'path' => $folder],
+                ['user' => $identity, 'disk' => $storage, 'path' => $folder],
             );
+            $upload = $sign('wirepen.images.store');
+            $video = $sign('wirepen.videos.store');
         }
 
         return [
@@ -46,6 +49,8 @@ final class EditorOptions
             'direction' => $direction,
             'assets' => asset('vendor/wirepen'),
             'upload' => $upload,
+            'video' => $video,
+            'enabled' => config('wirepen.upload.enabled', true),
             'csrf' => $upload ? csrf_token() : null,
         ];
     }

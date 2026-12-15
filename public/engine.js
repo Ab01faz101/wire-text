@@ -20,11 +20,11 @@ export async function engine(base) {
     return enginePromise
 }
 
-function uploadHandler(options, signal) {
+function uploadHandler(options, signal, field = 'image') {
     return async blob => {
         const form = new FormData()
-        form.append('image', blob.blob(), blob.filename())
-        const response = await fetch(options.upload, {
+        form.append(field, blob.blob(), blob.filename())
+        const response = await fetch(field === 'video' ? options.video : options.upload, {
             method: 'POST', credentials: 'same-origin', body: form, signal,
             headers: { Accept: 'application/json', 'X-CSRF-TOKEN': options.csrf },
         })
@@ -32,7 +32,7 @@ function uploadHandler(options, signal) {
         if (!response.ok || !result.location) {
             const message = [401, 403, 419].includes(response.status)
                 ? 'مجوز بارگذاری معتبر نیست. پیش‌نویس را نگه دارید و صفحه را دوباره باز کنید.'
-                : result.errors?.image?.[0] || result.message || 'بارگذاری تصویر انجام نشد.'
+                : result.errors?.[field]?.[0] || (response.status === 413 ? 'حجم فایل بیش از حد مجاز است.' : result.message || 'بارگذاری فایل انجام نشد.')
             throw { message, remove: true }
         }
         return result.location
@@ -53,7 +53,7 @@ export function settings(options, signal) {
         toolbar_mode: 'wrap',
         toolbar: [
             'undo redo | blocks fontsize | bold italic underline strikethrough forecolor backcolor removeformat | align | rtl ltr',
-            'bullist numlist outdent indent | blockquote link unlink image media table | wireblock wireattrs wirehtml | searchreplace preview fullscreen',
+            'bullist numlist outdent indent | blockquote link unlink image wirephoto media wirevideo table | wireblock wireattrs wirehtml | searchreplace preview fullscreen',
         ],
         quickbars_selection_toolbar: 'bold italic link | blockquote wireblock',
         quickbars_insert_toolbar: false,
@@ -75,5 +75,50 @@ export function settings(options, signal) {
             'pre{direction:ltr;text-align:left;background:#f0f3f9;padding:1em;overflow:auto;tab-size:4}',
             'blockquote{border-inline-start:4px solid #7361df;padding-inline-start:1em;margin-inline:1em}',
         ].join(''),
+    }
+}
+
+export function registerUploads(editor, options, signal) {
+    for (const [name, field, label, accept] of [
+        ['wirephoto', 'image', 'آپلود عکس', 'image/jpeg,image/png,image/webp,image/gif'],
+        ['wirevideo', 'video', 'آپلود ویدئو', 'video/mp4,video/webm'],
+    ]) {
+        editor.ui.registry.addButton(name, {
+            text: label,
+            onAction() {
+                if (!options.upload) {
+                    editor.windowManager.alert(options.enabled
+                        ? 'برای آپلود فایل وارد حساب خود شوید. برای درج با لینک از Image یا Media استفاده کنید.'
+                        : 'آپلود در تنظیمات WirePen غیرفعال است.')
+                    return
+                }
+                const picker = document.createElement('input')
+                picker.type = 'file'
+                picker.accept = accept
+                const bookmark = editor.selection.getBookmark(2, true)
+                picker.onchange = async () => {
+                    const file = picker.files[0]
+                    if (!file || signal.aborted) return
+                    editor.setProgressState(true)
+                    try {
+                        const send = uploadHandler(options, signal, field)
+                        const src = await send({blob: () => file, filename: () => file.name})
+                        if (signal.aborted) return
+                        const node = document.createElement(field === 'video' ? 'video' : 'img')
+                        node.setAttribute('src', src)
+                        if (field === 'video') node.controls = true
+                        else node.alt = ''
+                        editor.focus()
+                        editor.selection.moveToBookmark(bookmark)
+                        editor.undoManager.transact(() => editor.insertContent(node.outerHTML))
+                    } catch (error) {
+                        if (!signal.aborted) editor.notificationManager.open({type:'error', text:error.message})
+                    } finally {
+                        if (!signal.aborted) editor.setProgressState(false)
+                    }
+                }
+                picker.click()
+            },
+        })
     }
 }

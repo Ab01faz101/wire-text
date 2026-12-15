@@ -6,6 +6,8 @@ return [
     'path' => 'wirepen/images',
     'upload' => [
         'enabled' => true,
+        'allow_guests' => false,
+        'video_max_kb' => 51200,
         'max_kb' => 5120,
         'max_dimension' => 8192,
         'expires_in_minutes' => 240,

@@ -23,9 +23,11 @@ final class WirePenServiceProvider extends ServiceProvider
         }
 
         if (!$this->app->routesAreCached()) {
-            Route::post('/wirepen/images', UploadImage::class)
-                ->middleware(['web', 'auth', 'signed', ...config('wirepen.upload.middleware', [])])
-                ->name('wirepen.images.store');
+            foreach (['images', 'videos'] as $type) {
+                Route::post('/wirepen/'.$type, UploadMedia::class)
+                    ->middleware(['web', 'signed', ...config('wirepen.upload.middleware', [])])
+                    ->name('wirepen.'.$type.'.store');
+            }
         }
     }
 }

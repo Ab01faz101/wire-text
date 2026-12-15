@@ -1,5 +1,5 @@
 import { registerControls } from './controls.js'
-import { engine, settings } from './engine.js'
+import { engine, settings, registerUploads } from './engine.js'
 
 export function connect(root, wire, options) {
     const target = root.querySelector('[data-editor]')
@@ -66,6 +66,7 @@ export function connect(root, wire, options) {
             setup(instance) {
                 editor = instance
                 registerControls(instance, source)
+                registerUploads(instance, options, signal)
                 instance.once('init', () => {
                     if (signal.aborted) return
                     ready = true

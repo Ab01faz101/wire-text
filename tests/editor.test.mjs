@@ -140,5 +140,20 @@ test('WirePen on a real Livewire page', { timeout: 90000 }, async t => {
     const imageResponse = await page.request.get(result.location)
     assert.equal(imageResponse.status(), 200)
     assert.equal(imageResponse.headers()['content-type'], 'image/png')
+    for (const [label, file, marker] of [
+        ['آپلود عکس', {name:'photo.png', mimeType:'image/png', buffer:await imageResponse.body()}, '.png'],
+        ['آپلود ویدئو', fileURLToPath(new URL('./clip.mp4', import.meta.url)), '/videos/'],
+    ]) {
+        await source.fill('<p>Before</p>')
+        await source.blur()
+        await focusBlock()
+        const choosing = page.waitForEvent('filechooser')
+        await main.getByText(label, {exact:true}).click()
+        await (await choosing).setFiles(file)
+        await page.waitForFunction(part => document.querySelector('[data-source]').value.includes(part), marker)
+        const content = await source.inputValue()
+        assert.ok(content.includes(marker === '.png' ? '<img' : '<video'))
+        await saved(content)
+    }
     assert.deepEqual(errors, [])
 })
